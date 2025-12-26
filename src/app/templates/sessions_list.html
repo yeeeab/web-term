@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Sessions{% endblock %}
+
+{% block content %}
+<section class="dash">
+  <div class="dash-head">
+    <div>
+      <h2>세션 기록</h2>
+      <p class="muted">검색/정렬/페이지네이션 포함</p>
+    </div>
+    <div class="dash-actions">
+      <a class="btn" href="/timer">타이머</a>
+      <a class="btn btn--ghost" href="/dashboard">대시보드</a>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+      <input class="input" id="routineId" placeholder="routineId(옵션)" style="width:220px;">
+      <input class="input" id="minFocus" placeholder="minFocusScore(1~5)" style="width:220px;">
+      <button class="btn" id="searchBtn">검색</button>
+    </div>
+    <div class="muted" style="margin-top:8px;">
+      dateFrom/dateTo는 API에서 ISO로 지원. (HTML은 간단히 routineId, minFocus만)
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <h3>목록</h3>
+      <p class="muted" id="pageInfo"></p>
+    </div>
+
+    <div class="list" id="list"></div>
+
+    <div style="display:flex; justify-content:space-between; margin-top:12px; gap:10px;">
+      <button class="btn btn--ghost" id="prevBtn">이전</button>
+      <button class="btn btn--ghost" id="nextBtn">다음</button>
+    </div>
+  </div>
+</section>
+
+<script>
+  const API_BASE = "{{ api_base_url }}";
+  let page = 0;
+  const size = 20;
+
+  async function api(path, options={}) {
+    const res = await fetch(API_BASE + path, {
+      ...options,
+      headers: {"Content-Type":"application/json", ...(options.headers||{})},
+      credentials: "include",
+    });
+    if (res.status === 401) { window.location.href="/login"; return null; }
+    return res;
+  }
+
+  async function load(){
+    const routineId = document.getElementById("routineId").value.trim();
+    const minFocus = document.getElementById("minFocus").value.trim();
+
+    const qs = new URLSearchParams({ page, size, sort: "startedAt,DESC" });
+    if (routineId) qs.set("routineId", routineId);
+    if (minFocus) qs.set("minFocusScore", minFocus);
+
+    const res = await api("/sessions?" + qs.toString());
+    if (!res) return;
+
+    const data = await res.json();
+    document.getElementById("pageInfo").textContent =
+      `page ${data.page} / totalPages ${data.totalPages} · total ${data.totalElements}`;
+
+    const list = document.getElementById("list");
+    if (!data.content || data.content.length === 0) {
+      list.innerHTML = `<div class="muted">기록이 없습니다.</div>`;
+      return;
+    }
+
+    list.innerHTML = data.content.map(s => `
+      <div class="list-item">
+        <div>
+          <div class="li-title">session #${s.id} · routineId=${s.routineId}</div>
+          <div class="muted li-sub">
+            ${s.startedAt} ~ ${s.endedAt || "(running)"} · focusScore=${s.focusScore ?? "-"} · status=${s.status}
+          </div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end;">
+          <button class="btn btn--danger" onclick="del(${s.id})">삭제</button>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  async function del(id){
+    if (!confirm("삭제할까요?")) return;
+    const res = await api(`/sessions/${id}`, { method: "DELETE" });
+    if (!res) return;
+    await load();
+  }
+
+  document.getElementById("searchBtn").addEventListener("click", () => { page = 0; load(); });
+  document.getElementById("prevBtn").addEventListener("click", () => { page = Math.max(0, page - 1); load(); });
+  document.getElementById("nextBtn").addEventListener("click", () => { page = page + 1; load(); });
+
+  load();
+</script>
+{% endblock %}

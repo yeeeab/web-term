@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>{% block title %}Focus Tracker{% endblock %}</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container">
+      <div class="brand">🎯 Focus Tracker</div>
+      <nav class="nav">
+        <a href="/">Home</a>
+        <a href="/docs" target="_blank">Swagger</a>
+        <a href="/health" target="_blank">Health</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <span>© 2025 Focus Tracker</span>
+    </div>
+  </footer>
+</body>
+</html>

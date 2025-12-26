@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Home - Focus Tracker{% endblock %}
+{% block content %}
+<section class="hero">
+  <h1>{{ app_name }}</h1>
+  <p class="sub">학습 루틴과 집중도를 기록하고, 통계로 성장하는 트래커</p>
+
+  <div class="grid">
+    <div class="card">
+      <h3>1) 회원가입/로그인</h3>
+      <p>JWT 기반 인증으로 보호된 API</p>
+      <div class="mono">
+        POST /api/v1/auth/register<br/>
+        POST /api/v1/auth/login
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>2) 내 정보</h3>
+      <p>Access Token으로 내 계정 확인</p>
+      <div class="mono">
+        GET /api/v1/users/me
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>3) 문서</h3>
+      <p>Swagger에서 바로 테스트 가능</p>
+      <a class="btn" href="/docs" target="_blank">Swagger 열기</a>
+    </div>
+  </div>
+
+  <div class="note">
+    <strong>배포 체크:</strong> /health 가 200이면 서버 정상
+  </div>
+</section>
+{% endblock %}

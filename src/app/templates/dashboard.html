@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<section class="dash">
+  <div class="dash-head">
+    <div>
+      <h2>대시보드</h2>
+      <p class="muted">오늘의 학습 루틴과 집중도를 확인하세요.</p>
+    </div>
+    <div class="dash-actions">
+      <a class="btn btn--ghost" href="/settings">설정</a>
+      <button class="btn" id="logoutBtn">로그아웃</button>
+    </div>
+  </div>
+
+  <div class="cards">
+    <div class="card">
+      <div class="card-title">오늘 루틴</div>
+      <div class="card-value" id="todayRoutineCount">-</div>
+      <div class="card-sub muted">오늘 기록한 루틴 개수</div>
+    </div>
+    <div class="card">
+      <div class="card-title">평균 집중도</div>
+      <div class="card-value" id="todayAvgFocus">-</div>
+      <div class="card-sub muted">0~100 기준</div>
+    </div>
+    <div class="card">
+      <div class="card-title">총 집중 시간</div>
+      <div class="card-value" id="todayTotalMinutes">-</div>
+      <div class="card-sub muted">분 단위 합계</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <h3>빠른 시작</h3>
+      <p class="muted">타이머를 시작하거나 루틴을 추가하세요.</p>
+    </div>
+
+    <div class="panel-actions">
+      <a class="btn" href="/timer">집중 타이머 시작</a>
+      <a class="btn btn--ghost" href="/routines/new">루틴 추가</a>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <h3>최근 루틴</h3>
+      <p class="muted">최신 5개 기록</p>
+    </div>
+    <div class="list" id="recentList">
+      <div class="muted">불러오는 중...</div>
+    </div>
+  </div>
+</section>
+
+<script>
+  async function api(path, options={}) {
+    const base = "{{ api_base_url }}";
+    const res = await fetch(base + path, {
+      ...options,
+      headers: {
+        "Content-Type": "application/json",
+        ...(options.headers || {})
+      },
+      credentials: "include"
+    });
+
+    if (res.status === 401) {
+      window.location.href = "/login";
+      return null;
+    }
+    return res;
+  }
+
+  async function loadDashboard() {
+    // TODO: 나중에 실제 API 붙일 것
+    // 임시: UI만 채움 (API 만들면 교체)
+    document.getElementById("todayRoutineCount").innerText = "0";
+    document.getElementById("todayAvgFocus").innerText = "0";
+    document.getElementById("todayTotalMinutes").innerText = "0";
+
+    const list = document.getElementById("recentList");
+    list.innerHTML = `
+      <div class="list-item">
+        <div>
+          <div class="li-title">아직 기록이 없습니다</div>
+          <div class="muted li-sub">루틴을 추가해보세요</div>
+        </div>
+        <a class="btn btn--ghost" href="/routines/new">추가</a>
+      </div>
+    `;
+  }
+
+  document.getElementById("logoutBtn").addEventListener("click", async () => {
+    // TODO: /api/v1/auth/logout 붙이면 여기서 호출
+    // 지금은 쿠키 삭제를 서버에서 하게 만들 예정
+    window.location.href = "/logout";
+  });
+
+  loadDashboard();
+</script>
+{% endblock %}

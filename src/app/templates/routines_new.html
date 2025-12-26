@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}New Routine{% endblock %}
+
+{% block content %}
+<section class="dash">
+  <div class="dash-head">
+    <div>
+      <h2>루틴 추가</h2>
+      <p class="muted">학습 루틴을 생성합니다.</p>
+    </div>
+    <div class="dash-actions">
+      <a class="btn btn--ghost" href="/routines">목록</a>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div style="display:grid; gap:10px; max-width:720px;">
+      <label>
+        <div class="muted" style="margin-bottom:6px;">제목</div>
+        <input class="input" id="title" placeholder="예: 영어 단어 30분" maxlength="120">
+      </label>
+
+      <label>
+        <div class="muted" style="margin-bottom:6px;">설명</div>
+        <textarea class="input" id="desc" placeholder="옵션" maxlength="500" style="min-height:120px;"></textarea>
+      </label>
+
+      <label>
+        <div class="muted" style="margin-bottom:6px;">주 목표 횟수</div>
+        <input class="input" id="tpw" type="number" min="1" max="21" value="3">
+      </label>
+
+      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:6px;">
+        <button class="btn" id="saveBtn">저장</button>
+        <a class="btn btn--ghost" href="/routines">취소</a>
+      </div>
+
+      <div class="muted" id="msg"></div>
+    </div>
+  </div>
+</section>
+
+<script>
+  const API_BASE = "{{ api_base_url }}";
+
+  async function callApi(path, options={}) {
+    const res = await fetch(API_BASE + path, {
+      ...options,
+      headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+      credentials: "include"
+    });
+    if (res.status === 401) { window.location.href = "/login"; return null; }
+    return res;
+  }
+
+  document.getElementById("saveBtn").addEventListener("click", async () => {
+    const title = document.getElementById("title").value.trim();
+    const description = document.getElementById("desc").value.trim();
+    const targetPerWeek = parseInt(document.getElementById("tpw").value || "3", 10);
+
+    const msg = document.getElementById("msg");
+    msg.textContent = "";
+
+    const res = await callApi("/routines", {
+      method: "POST",
+      body: JSON.stringify({ title, description: description || null, targetPerWeek })
+    });
+    if (!res) return;
+
+    if (!res.ok) {
+      const t = await res.text();
+      msg.textContent = "실패: " + t;
+      return;
+    }
+
+    window.location.href = "/routines";
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}Routines{% endblock %}
+
+{% block content %}
+<section class="dash">
+  <div class="dash-head">
+    <div>
+      <h2>루틴</h2>
+      <p class="muted">나만의 학습 루틴을 만들고 관리하세요.</p>
+    </div>
+    <div class="dash-actions">
+      <a class="btn" href="/routines/new">루틴 추가</a>
+      <a class="btn btn--ghost" href="/dashboard">대시보드</a>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <h3>검색</h3>
+    </div>
+
+    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+      <input class="input" id="keyword" placeholder="키워드 (title)" style="flex:1; min-width:220px;">
+      <select class="input" id="isActive" style="width:180px;">
+        <option value="">전체</option>
+        <option value="true">활성</option>
+        <option value="false">비활성</option>
+      </select>
+      <button class="btn" id="searchBtn">검색</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <h3>목록</h3>
+      <p class="muted">최대 20개씩 표시</p>
+    </div>
+
+    <div class="list" id="list">
+      <div class="muted">불러오는 중...</div>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; margin-top:12px; gap:10px;">
+      <button class="btn btn--ghost" id="prevBtn">이전</button>
+      <div class="muted" id="pageInfo">page 0</div>
+      <button class="btn btn--ghost" id="nextBtn">다음</button>
+    </div>
+  </div>
+</section>
+
+<script>
+  const API_BASE = "{{ api_base_url }}";
+  let page = 0;
+  const size = 20;
+
+  async function callApi(path, options={}) {
+    const res = await fetch(API_BASE + path, {
+      ...options,
+      headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+      credentials: "include"
+    });
+    if (res.status === 401) { window.location.href = "/login"; return null; }
+    return res;
+  }
+
+  function esc(s){ return (s||"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;"); }
+
+  async function load() {
+    const keyword = document.getElementById("keyword").value.trim();
+    const isActiveVal = document.getElementById("isActive").value;
+
+    const qs = new URLSearchParams({ page, size, sort: "createdAt,DESC" });
+    if (keyword) qs.set("keyword", keyword);
+    if (isActiveVal !== "") qs.set("isActive", isActiveVal);
+
+    const res = await callApi("/routines?" + qs.toString());
+    if (!res) return;
+
+    const data = await res.json();
+    const list = document.getElementById("list");
+    const pageInfo = document.getElementById("pageInfo");
+
+    pageInfo.textContent = `page ${data.page} / totalPages ${data.totalPages} (total ${data.totalElements})`;
+
+    if (!data.content || data.content.length === 0) {
+      list.innerHTML = `<div class="muted">루틴이 없습니다. 오른쪽 위에서 추가하세요.</div>`;
+      return;
+    }
+
+    list.innerHTML = data.content.map(r => `
+      <div class="list-item">
+        <div>
+          <div class="li-title">${esc(r.title)} ${r.isActive ? "" : "<span class='pill'>비활성</span>"}</div>
+          <div class="muted li-sub">주 ${r.targetPerWeek}회 · updated ${esc(r.updatedAt)}</div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end;">
+          <button class="btn btn--ghost" onclick="toggleActive(${r.id}, ${!r.isActive})">${r.isActive ? "비활성화" : "활성화"}</button>
+          <button class="btn btn--danger" onclick="del(${r.id})">삭제</button>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  async function toggleActive(id, nextActive) {
+    const res = await callApi(`/routines/${id}/${nextActive ? "activate" : "deactivate"}`, { method: "POST" });
+    if (!res) return;
+    await load();
+  }
+
+  async function del(id) {
+    if (!confirm("삭제할까요?")) return;
+    const res = await callApi(`/routines/${id}`, { method: "DELETE" });
+    if (!res) return;
+    await load();
+  }
+
+  document.getElementById("searchBtn").addEventListener("click", () => { page = 0; load(); });
+  document.getElementById("prevBtn").addEventListener("click", () => { page = Math.max(0, page - 1); load(); });
+  document.getElementById("nextBtn").addEventListener("click", () => { page = page + 1; load(); });
+
+  load();
+</script>
+{% endblock %}

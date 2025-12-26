@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% block title %}Timer{% endblock %}
+
+{% block content %}
+<section class="dash">
+  <div class="dash-head">
+    <div>
+      <h2>집중 타이머</h2>
+      <p class="muted">루틴 선택 → Start → Stop 시 집중도(1~5) 기록</p>
+    </div>
+    <div class="dash-actions">
+      <a class="btn btn--ghost" href="/routines">루틴</a>
+      <a class="btn btn--ghost" href="/sessions">세션 기록</a>
+    </div>
+  </div>
+
+  <div class="panel" style="max-width:860px;">
+    <div class="panel-head">
+      <h3>세션</h3>
+      <p class="muted" id="statusText">준비됨</p>
+    </div>
+
+    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
+      <label>
+        <div class="muted" style="margin-bottom:6px;">루틴</div>
+        <select class="input" id="routineSelect"></select>
+      </label>
+
+      <label>
+        <div class="muted" style="margin-bottom:6px;">메모(옵션)</div>
+        <input class="input" id="note" placeholder="예: 25분 집중">
+      </label>
+    </div>
+
+    <div class="timer-box">
+      <div class="timer-time" id="time">00:00:00</div>
+      <div class="timer-sub muted" id="timerSub">start를 누르세요</div>
+    </div>
+
+    <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:10px;">
+      <button class="btn" id="startBtn">Start</button>
+      <button class="btn btn--ghost" id="stopBtn" disabled>Stop</button>
+      <a class="btn btn--ghost" href="/dashboard">대시보드</a>
+    </div>
+
+    <div class="panel" style="margin-top:14px;">
+      <div class="panel-head">
+        <h3>Stop 입력</h3>
+        <p class="muted">Stop 누르면 아래 값이 적용됩니다.</p>
+      </div>
+
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <select class="input" id="focusScore" style="width:180px;">
+          <option value="5">5 (최고)</option>
+          <option value="4">4</option>
+          <option value="3" selected>3</option>
+          <option value="2">2</option>
+          <option value="1">1 (낮음)</option>
+        </select>
+        <input class="input" id="stopNote" placeholder="stop 메모(옵션)" style="flex:1; min-width:240px;">
+      </div>
+    </div>
+
+    <div class="muted" id="msg" style="margin-top:10px;"></div>
+  </div>
+</section>
+
+<script>
+  const API_BASE = "{{ api_base_url }}";
+  let activeSessionId = null;
+  let timer = null;
+  let startedAt = null;
+
+  async function api(path, options={}) {
+    const res = await fetch(API_BASE + path, {
+      ...options,
+      headers: {"Content-Type":"application/json", ...(options.headers||{})},
+      credentials: "include",
+    });
+    if (res.status === 401) { window.location.href="/login"; return null; }
+    return res;
+  }
+
+  function fmt(n){ return String(n).padStart(2, "0"); }
+  function renderTime() {
+    const now = new Date();
+    const diff = Math.max(0, Math.floor((now - startedAt) / 1000));
+    const h = Math.floor(diff / 3600);
+    const m = Math.floor((diff % 3600) / 60);
+    const s = diff % 60;
+    document.getElementById("time").textContent = `${fmt(h)}:${fmt(m)}:${fmt(s)}`;
+  }
+
+  async function loadRoutines(){
+    const res = await api("/routines?page=0&size=100&sort=createdAt,DESC&isActive=true");
+    if (!res) return;
+    const data = await res.json();
+    const sel = document.getElementById("routineSelect");
+    if (!data.content || data.content.length === 0) {
+      sel.innerHTML = `<option value="">활성 루틴이 없습니다 (루틴 추가 필요)</option>`;
+      return;
+    }
+    sel.innerHTML = data.content.map(r => `<option value="${r.id}">${r.title}</option>`).join("");
+  }
+
+  function setState(running){
+    document.getElementById("startBtn").disabled = running;
+    document.getElementById("stopBtn").disabled = !running;
+    document.getElementById("routineSelect").disabled = running;
+  }
+
+  document.getElementById("startBtn").addEventListener("click", async () => {
+    const rid = document.getElementById("routineSelect").value;
+    const note = document.getElementById("note").value.trim();
+    const msg = document.getElementById("msg");
+    msg.textContent = "";
+
+    if (!rid) { msg.textContent = "루틴을 선택하세요."; return; }
+
+    const res = await api(`/routines/${rid}/sessions/start`, {
+      method: "POST",
+      body: JSON.stringify({ note: note || null })
+    });
+    if (!res) return;
+
+    if (!res.ok) {
+      msg.textContent = "실패: " + await res.text();
+      return;
+    }
+    const s = await res.json();
+    activeSessionId = s.id;
+
+    startedAt = new Date(s.startedAt);
+    if (timer) clearInterval(timer);
+    timer = setInterval(renderTime, 1000);
+    renderTime();
+
+    document.getElementById("statusText").textContent = `진행중 (sessionId=${activeSessionId})`;
+    document.getElementById("timerSub").textContent = "집중 중...";
+    setState(true);
+  });
+
+  document.getElementById("stopBtn").addEventListener("click", async () => {
+    const msg = document.getElementById("msg");
+    msg.textContent = "";
+
+    if (!activeSessionId) { msg.textContent = "진행중인 세션이 없습니다."; return; }
+
+    const focusScore = parseInt(document.getElementById("focusScore").value, 10);
+    const note = document.getElementById("stopNote").value.trim();
+
+    const res = await api(`/sessions/${activeSessionId}/stop`, {
+      method: "POST",
+      body: JSON.stringify({ focusScore, note: note || null })
+    });
+    if (!res) return;
+
+    if (!res.ok) {
+      msg.textContent = "실패: " + await res.text();
+      return;
+    }
+
+    const s = await res.json();
+    if (timer) clearInterval(timer);
+    timer = null;
+
+    document.getElementById("statusText").textContent = "완료됨";
+    document.getElementById("timerSub").textContent = `완료 (focusScore=${s.focusScore})`;
+    activeSessionId = null;
+    setState(false);
+    msg.textContent = "저장 완료! /sessions 에서 확인하세요.";
+  });
+
+  loadRoutines();
+  setState(false);
+</script>
+{% endblock %}
