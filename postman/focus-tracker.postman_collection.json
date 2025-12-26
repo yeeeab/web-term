@@ -1,0 +1,543 @@
+{
+  "info": {
+    "_postman_id": "7e7c6c53-3bd7-4db4-9b4b-0c7f0b8a9c31",
+    "name": "focus-tracker",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Focus Tracker / Auction API - Full Swagger endpoints"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://113.198.66.75:10031" },
+    { "key": "apiRoot", "value": "{{baseUrl}}/api/v1" },
+    { "key": "accessToken", "value": "" },
+    { "key": "refreshToken", "value": "" },
+    { "key": "user_id", "value": "1" },
+    { "key": "item_id", "value": "1" },
+    { "key": "bid_id", "value": "1" },
+    { "key": "category_id", "value": "1" },
+    { "key": "watch_id", "value": "1" },
+    { "key": "order_id", "value": "1" },
+    { "key": "routine_id", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "default",
+      "item": [
+        {
+          "name": "Home",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/", "host": ["{{baseUrl}}"], "path": [""] }
+          }
+        },
+        {
+          "name": "Health",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/health", "host": ["{{baseUrl}}"], "path": ["health"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "health",
+      "item": [
+        {
+          "name": "Health v1",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{apiRoot}}/health", "host": ["{{apiRoot}}"], "path": ["health"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "auth",
+      "item": [
+        {
+          "name": "Register",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"test@test.com\",\n  \"password\": \"password123\",\n  \"nickname\": \"tester\"\n}"
+            },
+            "url": { "raw": "{{apiRoot}}/auth/register", "host": ["{{apiRoot}}"], "path": ["auth", "register"] }
+          }
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"test@test.com\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": { "raw": "{{apiRoot}}/auth/login", "host": ["{{apiRoot}}"], "path": ["auth", "login"] }
+          }
+        },
+        {
+          "name": "Refresh",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}" },
+            "url": { "raw": "{{apiRoot}}/auth/refresh", "host": ["{{apiRoot}}"], "path": ["auth", "refresh"] }
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": { "raw": "{{apiRoot}}/auth/logout", "host": ["{{apiRoot}}"], "path": ["auth", "logout"] }
+          }
+        },
+        {
+          "name": "Google Login",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{apiRoot}}/auth/google/login", "host": ["{{apiRoot}}"], "path": ["auth", "google", "login"] }
+          }
+        },
+        {
+          "name": "Google Callback",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{apiRoot}}/auth/google/callback?code=TEST_CODE",
+              "host": ["{{apiRoot}}"],
+              "path": ["auth", "google", "callback"],
+              "query": [{ "key": "code", "value": "TEST_CODE" }]
+            }
+          }
+        },
+        {
+          "name": "Firebase Login",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"idToken\": \"YOUR_FIREBASE_ID_TOKEN\"\n}" },
+            "url": { "raw": "{{apiRoot}}/auth/firebase", "host": ["{{apiRoot}}"], "path": ["auth", "firebase"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "users",
+      "item": [
+        {
+          "name": "Me",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": { "raw": "{{apiRoot}}/users/me", "host": ["{{apiRoot}}"], "path": ["users", "me"] }
+          }
+        },
+        {
+          "name": "Update Me",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"nickname\": \"new_nickname\"\n}" },
+            "url": { "raw": "{{apiRoot}}/users/me", "host": ["{{apiRoot}}"], "path": ["users", "me"] }
+          }
+        },
+        {
+          "name": "Change Password",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"password123\",\n  \"newPassword\": \"password1234\"\n}"
+            },
+            "url": { "raw": "{{apiRoot}}/users/me/password", "host": ["{{apiRoot}}"], "path": ["users", "me", "password"] }
+          }
+        },
+        {
+          "name": "Get User",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": { "raw": "{{apiRoot}}/users/{{user_id}}", "host": ["{{apiRoot}}"], "path": ["users", "{{user_id}}"] }
+          }
+        },
+        {
+          "name": "Admin List Users",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": { "raw": "{{apiRoot}}/users", "host": ["{{apiRoot}}"], "path": ["users"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "items",
+      "item": [
+        {
+          "name": "Create Item",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"item title\",\n  \"description\": \"item description\",\n  \"startingPrice\": 1000,\n  \"categoryId\": 1\n}"
+            },
+            "url": { "raw": "{{apiRoot}}/items", "host": ["{{apiRoot}}"], "path": ["items"] }
+          }
+        },
+        {
+          "name": "List Items",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{apiRoot}}/items", "host": ["{{apiRoot}}"], "path": ["items"] }
+          }
+        },
+        {
+          "name": "Get Item",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{apiRoot}}/items/{{item_id}}", "host": ["{{apiRoot}}"], "path": ["items", "{{item_id}}"] }
+          }
+        },
+        {
+          "name": "Update Item",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"title\": \"updated title\"\n}" },
+            "url": { "raw": "{{apiRoot}}/items/{{item_id}}", "host": ["{{apiRoot}}"], "path": ["items", "{{item_id}}"] }
+          }
+        },
+        {
+          "name": "Delete Item",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": { "raw": "{{apiRoot}}/items/{{item_id}}", "host": ["{{apiRoot}}"], "path": ["items", "{{item_id}}"] }
+          }
+        },
+        {
+          "name": "Publish Item",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": { "raw": "{{apiRoot}}/items/{{item_id}}/publish", "host": ["{{apiRoot}}"], "path": ["items", "{{item_id}}", "publish"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "bids",
+      "item": [
+        {
+          "name": "List Bids",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": { "raw": "{{apiRoot}}/bids", "host": ["{{apiRoot}}"], "path": ["bids"] }
+          }
+        },
+        {
+          "name": "Create Bid",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"itemId\": 1,\n  \"price\": 1500\n}" },
+            "url": { "raw": "{{apiRoot}}/bids", "host": ["{{apiRoot}}"], "path": ["bids"] }
+          }
+        },
+        {
+          "name": "Get Bid",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": { "raw": "{{apiRoot}}/bids/{{bid_id}}", "host": ["{{apiRoot}}"], "path": ["bids", "{{bid_id}}"] }
+          }
+        },
+        {
+          "name": "Cancel Bid",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": { "raw": "{{apiRoot}}/bids/{{bid_id}}", "host": ["{{apiRoot}}"], "path": ["bids", "{{bid_id}}"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "categories",
+      "item": [
+        {
+          "name": "List Categories",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{apiRoot}}/categories", "host": ["{{apiRoot}}"], "path": ["categories"] }
+          }
+        },
+        {
+          "name": "Create Category",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"category\"\n}" },
+            "url": { "raw": "{{apiRoot}}/categories", "host": ["{{apiRoot}}"], "path": ["categories"] }
+          }
+        },
+        {
+          "name": "Update Category",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"category2\"\n}" },
+            "url": { "raw": "{{apiRoot}}/categories/{{category_id}}", "host": ["{{apiRoot}}"], "path": ["categories", "{{category_id}}"] }
+          }
+        },
+        {
+          "name": "Delete Category",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": { "raw": "{{apiRoot}}/categories/{{category_id}}", "host": ["{{apiRoot}}"], "path": ["categories", "{{category_id}}"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "watches",
+      "item": [
+        {
+          "name": "List Watches",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": { "raw": "{{apiRoot}}/watches", "host": ["{{apiRoot}}"], "path": ["watches"] }
+          }
+        },
+        {
+          "name": "Watch Item",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"itemId\": 1\n}" },
+            "url": { "raw": "{{apiRoot}}/watches", "host": ["{{apiRoot}}"], "path": ["watches"] }
+          }
+        },
+        {
+          "name": "Unwatch",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": { "raw": "{{apiRoot}}/watches/{{watch_id}}", "host": ["{{apiRoot}}"], "path": ["watches", "{{watch_id}}"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "orders",
+      "item": [
+        {
+          "name": "List Orders",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": { "raw": "{{apiRoot}}/orders", "host": ["{{apiRoot}}"], "path": ["orders"] }
+          }
+        },
+        {
+          "name": "Create Order",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"itemId\": 1\n}" },
+            "url": { "raw": "{{apiRoot}}/orders", "host": ["{{apiRoot}}"], "path": ["orders"] }
+          }
+        },
+        {
+          "name": "Get Order",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": { "raw": "{{apiRoot}}/orders/{{order_id}}", "host": ["{{apiRoot}}"], "path": ["orders", "{{order_id}}"] }
+          }
+        },
+        {
+          "name": "Cancel Order",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": { "raw": "{{apiRoot}}/orders/{{order_id}}/cancel", "host": ["{{apiRoot}}"], "path": ["orders", "{{order_id}}", "cancel"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "routines",
+      "item": [
+        {
+          "name": "List Routines",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": { "raw": "{{apiRoot}}/routines", "host": ["{{apiRoot}}"], "path": ["routines"] }
+          }
+        },
+        {
+          "name": "Create Routine",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Study\",\n  \"description\": \"CS 공부\",\n  \"targetPerWeek\": 5\n}"
+            },
+            "url": { "raw": "{{apiRoot}}/routines", "host": ["{{apiRoot}}"], "path": ["routines"] }
+          }
+        },
+        {
+          "name": "Get Routine",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": { "raw": "{{apiRoot}}/routines/{{routine_id}}", "host": ["{{apiRoot}}"], "path": ["routines", "{{routine_id}}"] }
+          }
+        },
+        {
+          "name": "Delete Routine",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": { "raw": "{{apiRoot}}/routines/{{routine_id}}", "host": ["{{apiRoot}}"], "path": ["routines", "{{routine_id}}"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "admin",
+      "item": [
+        {
+          "name": "Admin Ping",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": { "raw": "{{apiRoot}}/admin/ping", "host": ["{{apiRoot}}"], "path": ["admin", "ping"] }
+          }
+        },
+        {
+          "name": "Admin Metrics",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": { "raw": "{{apiRoot}}/admin/metrics", "host": ["{{apiRoot}}"], "path": ["admin", "metrics"] }
+          }
+        },
+        {
+          "name": "Maintenance On",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": { "raw": "{{apiRoot}}/admin/maintenance/on", "host": ["{{apiRoot}}"], "path": ["admin", "maintenance", "on"] }
+          }
+        },
+        {
+          "name": "Maintenance Off",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": { "raw": "{{apiRoot}}/admin/maintenance/off", "host": ["{{apiRoot}}"], "path": ["admin", "maintenance", "off"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "stats",
+      "item": [
+        {
+          "name": "Summary",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": { "raw": "{{apiRoot}}/stats/summary", "host": ["{{apiRoot}}"], "path": ["stats", "summary"] }
+          }
+        },
+        {
+          "name": "Daily",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": { "raw": "{{apiRoot}}/stats/daily", "host": ["{{apiRoot}}"], "path": ["stats", "daily"] }
+          }
+        },
+        {
+          "name": "Top",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": { "raw": "{{apiRoot}}/stats/top", "host": ["{{apiRoot}}"], "path": ["stats", "top"] }
+          }
+        },
+        {
+          "name": "Focus Summary",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": { "raw": "{{apiRoot}}/stats/focus/summary", "host": ["{{apiRoot}}"], "path": ["stats", "focus", "summary"] }
+          }
+        },
+        {
+          "name": "Focus Daily",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": { "raw": "{{apiRoot}}/stats/focus/daily", "host": ["{{apiRoot}}"], "path": ["stats", "focus", "daily"] }
+          }
+        },
+        {
+          "name": "Focus Top Routines",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": {
+              "raw": "{{apiRoot}}/stats/focus/routines/top",
+              "host": ["{{apiRoot}}"],
+              "path": ["stats", "focus", "routines", "top"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
