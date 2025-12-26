@@ -1,208 +1,155 @@
-# Focus Tracker Architecture
+# Focus Tracker Database Schema
 
 ## 1. 개요
 
-본 문서는 **Focus Tracker** 서비스의 전체 시스템 아키텍처를 설명한다.
-Focus Tracker는 사용자의 집중 루틴과 세션을 관리하고,
-집중 기록을 기반으로 통계를 제공하는 웹 서비스이다.
+본 문서는 **Focus Tracker** 서비스에서 사용하는 데이터베이스 스키마를 설명한다.
+데이터베이스는 MySQL 8.0을 사용하며,
+사용자 관리, 루틴 관리, 집중 세션 기록 및 통계 처리를 목적으로 설계되었다.
 
-백엔드는 FastAPI 기반으로 구성되었으며,
-컨테이너 환경(Docker)을 이용해 서비스 간 의존성을 분리하였다.
+모든 테이블은 **정규화된 구조**를 기본으로 하되,
+서비스 확장과 조회 성능을 고려하여 설계하였다.
 
 ---
 
-## 2. 전체 시스템 구조
-
-시스템은 다음과 같은 주요 컴포넌트로 구성된다.
-
-* Client (Web / API Consumer)
-* Backend API Server (FastAPI)
-* Database (MySQL)
-* Cache & Rate Limit (Redis)
-* Container Runtime (Docker / Docker Compose)
+## 2. 전체 테이블 구성
 
 ```text
-[ Client ]
-    |
-    v
-[ FastAPI Server ]
-    |
-    +--> [ MySQL ]
-    |
-    +--> [ Redis ]
+users
+ ├── routines
+ │    └── study_sessions
+ │         └── focus_logs
 ```
 
----
-
-## 3. Backend 구조
-
-### 3.1 FastAPI 서버
-
-FastAPI를 사용하여 REST API 형태로 백엔드를 구현하였다.
-비동기 처리를 지원하여 확장성과 성능을 고려하였다.
-
-* API Prefix: `/api/v1`
-* 인증 방식: JWT 기반 인증
-* 요청 제한: SlowAPI (Redis 연동)
-
-#### 주요 역할
-
-* 사용자 인증 및 권한 관리
-* 루틴 및 세션 CRUD 처리
-* 집중 데이터 집계 및 통계 제공
+* 사용자(`users`)를 기준으로 모든 데이터가 연결됨
+* 루틴 단위로 집중 세션을 관리
+* 세션 단위로 세부 집중 기록을 저장
 
 ---
 
-### 3.2 프로젝트 디렉토리 구조
+## 3. 테이블 상세 설계
+
+### 3.1 users
+
+사용자 계정 정보를 저장하는 테이블이다.
+
+| 컬럼명           | 타입           | 설명               |
+| ------------- | ------------ | ---------------- |
+| id            | BIGINT       | 사용자 고유 ID (PK)   |
+| email         | VARCHAR(255) | 사용자 이메일 (유니크)    |
+| password_hash | VARCHAR(255) | 암호화된 비밀번호        |
+| nickname      | VARCHAR(50)  | 사용자 닉네임          |
+| role          | ENUM         | USER / ADMIN     |
+| status        | ENUM         | ACTIVE / BLOCKED |
+| created_at    | DATETIME     | 계정 생성 시각         |
+
+**설계 특징**
+
+* 이메일 기반 로그인
+* 역할(Role) 기반 권한 제어 지원
+* 계정 비활성화 처리를 위한 status 컬럼 포함
+
+---
+
+### 3.2 routines
+
+사용자가 생성한 집중 루틴 정보를 저장한다.
+
+| 컬럼명             | 타입           | 설명          |
+| --------------- | ------------ | ----------- |
+| id              | BIGINT       | 루틴 ID (PK)  |
+| user_id         | BIGINT       | 사용자 ID (FK) |
+| title           | VARCHAR(100) | 루틴 제목       |
+| description     | TEXT         | 루틴 설명       |
+| target_per_week | INT          | 주간 목표 횟수    |
+| is_active       | BOOLEAN      | 활성화 여부      |
+| created_at      | DATETIME     | 생성 시각       |
+| updated_at      | DATETIME     | 수정 시각       |
+
+**관계**
+
+* users : routines = 1 : N
+
+---
+
+### 3.3 study_sessions
+
+집중 세션 단위의 기록을 저장하는 테이블이다.
+
+| 컬럼명         | 타입          | 설명                |
+| ----------- | ----------- | ----------------- |
+| id          | BIGINT      | 세션 ID (PK)        |
+| user_id     | BIGINT      | 사용자 ID (FK)       |
+| routine_id  | BIGINT      | 루틴 ID (FK)        |
+| status      | VARCHAR(20) | STARTED / STOPPED |
+| started_at  | DATETIME    | 세션 시작 시각          |
+| ended_at    | DATETIME    | 세션 종료 시각          |
+| focus_score | INT         | 집중도 점수 (1~5)      |
+| note        | TEXT        | 사용자 메모            |
+| created_at  | DATETIME    | 생성 시각             |
+
+**설계 특징**
+
+* 동시에 하나의 세션만 진행 가능하도록 로직에서 제어
+* 집중 점수는 종료 시 입력
+
+---
+
+### 3.4 focus_logs
+
+집중 상태를 세부적으로 기록하기 위한 테이블이다.
+(확장 기능을 고려해 설계)
+
+| 컬럼명         | 타입       | 설명         |
+| ----------- | -------- | ---------- |
+| id          | BIGINT   | 로그 ID (PK) |
+| session_id  | BIGINT   | 세션 ID (FK) |
+| focus_level | INT      | 집중 레벨      |
+| recorded_at | DATETIME | 기록 시각      |
+
+---
+
+## 4. 테이블 관계 요약
 
 ```text
-src/
- └── app/
-     ├── api/
-     │   └── v1/
-     │       ├── auth.py
-     │       ├── users.py
-     │       ├── routines.py
-     │       ├── sessions.py
-     │       ├── stats.py
-     │       └── router.py
-     ├── core/
-     │   ├── config.py
-     │   ├── security.py
-     │   └── errors.py
-     ├── db/
-     │   └── session.py
-     ├── models/
-     │   └── user.py
-     ├── schemas/
-     │   └── auth.py
-     ├── web/
-     │   ├── templates/
-     │   └── static/
-     └── main.py
+users (1)
+ └── routines (N)
+       └── study_sessions (N)
+             └── focus_logs (N)
 ```
 
-기능별로 디렉토리를 분리하여 유지보수와 확장성을 고려하였다.
+* 모든 데이터는 사용자 기준으로 추적 가능
+* 루틴 단위 통계 및 사용자별 통계 집계에 유리한 구조
 
 ---
 
-## 4. Database 설계
+## 5. 인덱스 및 성능 고려
 
-### 4.1 MySQL
-
-데이터베이스는 MySQL 8.0을 사용하였다.
-사용자, 루틴, 세션, 통계 데이터 등을 영구적으로 저장한다.
-
-#### 주요 테이블
-
-* users
-* routines
-* study_sessions
-* focus_logs
+* users.email : UNIQUE INDEX
+* routines.user_id : INDEX
+* study_sessions.user_id, routine_id : INDEX
+* 시간 기반 조회를 고려한 started_at 인덱스 활용 가능
 
 ---
 
-### 4.2 ORM (SQLAlchemy)
+## 6. 트랜잭션 및 무결성
 
-SQLAlchemy ORM을 사용하여
-DB 로직을 객체 지향적으로 관리하였다.
-
-* Session 단위 트랜잭션 관리
-* 명확한 모델 정의
-* DB 종속성 최소화
+* 모든 FK 관계는 ORM(SQLAlchemy) 레벨에서 관리
+* 세션 시작/종료 시 트랜잭션 처리
+* 데이터 무결성 유지를 위해 논리 삭제보다 상태값 활용
 
 ---
 
-## 5. Redis 활용
+## 7. 설계 의도 정리
 
-Redis는 다음 용도로 사용된다.
-
-### 5.1 Rate Limiting
-
-SlowAPI와 연동하여
-클라이언트 요청 수를 제한한다.
-
-* 기본 제한: 분당 60회
-* IP 기반 제한
+* 사용자 중심 데이터 모델
+* 통계 기능 확장에 유리한 구조
+* 실습 과제이지만 실제 서비스 구조를 고려한 설계
 
 ---
 
-### 5.2 캐시 (확장 고려)
+## 8. 결론
 
-현재는 Rate Limit 용도로만 사용하지만,
-추후 통계 데이터 캐싱 용도로 확장 가능하도록 설계하였다.
-
----
-
-## 6. 인증 및 보안 구조
-
-### 6.1 JWT 인증 흐름
-
-```text
-[ Login ]
-   ↓
-[ Access Token 발급 ]
-   ↓
-[ API 요청 시 Header 포함 ]
-```
-
-* Access Token: API 요청용
-* Refresh Token: Access 재발급용
-
----
-
-### 6.2 보안 처리
-
-* 비밀번호 bcrypt 해싱
-* JWT 서명 검증
-* Role 기반 접근 제어 (USER / ADMIN)
-
----
-
-## 7. 배포 구조
-
-### 7.1 Docker 기반 배포
-
-모든 서비스는 Docker 컨테이너로 실행된다.
-
-* FastAPI App Container
-* MySQL Container
-* Redis Container
-
-Docker Compose를 통해
-컨테이너 간 네트워크와 실행 순서를 관리하였다.
-
----
-
-### 7.2 포트 구성
-
-| 서비스     | 내부 포트 | 외부 포트 |
-| ------- | ----- | ----- |
-| FastAPI | 3000  | 10031 |
-| MySQL   | 3306  | 3306  |
-| Redis   | 6379  | 6379  |
-
----
-
-## 8. 장애 대응 및 안정성
-
-* 컨테이너 재시작 정책 적용 (`restart: always`)
-* 헬스체크 기반 서비스 의존성 관리
-* 로그 기반 에러 추적 가능
-
----
-
-## 9. 설계 의도 및 장점
-
-* 기능 단위 분리로 코드 가독성 향상
-* 컨테이너 기반 구조로 환경 차이 최소화
-* REST API 중심 구조로 확장성 확보
-
----
-
-## 10. 정리
-
-Focus Tracker는 실제 서비스 환경을 고려하여
-확장성과 유지보수를 중심으로 아키텍처를 설계하였다.
-과제 요구사항을 충족하면서도,
-실무 환경과 유사한 구조를 목표로 구현하였다.
+본 데이터베이스 스키마는
+Focus Tracker 서비스의 핵심 기능을 안정적으로 지원하도록 설계되었다.
+추후 기능 확장(통계 고도화, 분석 기능 추가 등)에도
+유연하게 대응할 수 있는 구조를 목표로 하였다.
